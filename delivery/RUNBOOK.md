@@ -38,7 +38,7 @@ generate it, see workflow-guide.md Step 5). Add one `videos[]` entry per MP4 fil
 Mark up to 5 with `"hero": true` (typically teaser, highlight, plus
 story-session if delivered).
 
-**3. Streams and upload come from FI-Pipeline.** Streams are made by FI-Pipeline, never by scripts in this repo (old ones retired 2026-12-04, see `docs/retired/old-hls-ladder.md`). Sierra's export goes through the drop-folder pipeline (`C:\Users\flyin\FI-Pipeline\app\pipeline.py`: streams, R2 upload of streams + original + thumbnail, report to Studio; its switch to the v2 ladder is in progress 12/4). For a one-off film: `C:\Users\flyin\FI-Pipeline\scripts\reencode_hls_v2.py <slug> <work_dir> <video_id>=<FINAL.mp4>` (encodes, uploads to `couples/<slug>/hls/<video_id>/v2/` and checks it), then `scripts\promote_v2_in_place.py` moves it into the normal folder. The ladder is the TV-proven v2: 480p, 720p, 1080p, 4K H.264 plus 4K HEVC fMP4, capped VBR, fixed 6 s pieces, measured BANDWIDTH and CODECS; a 4K peak over 31 Mbps or a piece over 7 s fails the film.
+**3. Streams and upload come from FI-Pipeline.** Streams are made by FI-Pipeline, never by scripts in this repo (old ones retired 2026-12-04, see `docs/retired/old-hls-ladder.md`). Since 2026-12-04 the drop-folder pipeline (`C:\Users\flyin\FI-Pipeline\app\pipeline.py`: streams, R2 upload of streams + original + thumbnail, report to Studio) writes the v2 ladder for every new film; the ladder lives once in `FI-Pipeline\app\hls_ladder.py`. Old films are moved with `FI-Pipeline\scripts\reencode_heavy_night.py`, or `scripts\reencode_hls_v2.py <slug> <work_dir> <video_id>=<FINAL.mp4>` (uploads to `couples/<slug>/hls/<video_id>/v2/` and checks it) + `scripts\promote_v2_in_place.py`. The ladder is the TV-proven v2: 480p, 720p, 1080p, 4K H.264 plus 4K HEVC fMP4, capped VBR, fixed 6 s pieces, measured BANDWIDTH and CODECS; a 4K peak over 31 Mbps or a piece over 7 s fails the film.
 
 **4. Set password, generate, ship.**
 
@@ -91,7 +91,7 @@ Done: Sierra exports into the FI-Pipeline drop folder and the laptop makes the s
 | `delivery/templates/sw.js` | Service worker template. Cache version (`fi-shell-vN`) bumps when the template changes. |
 | `delivery/generate-film-page.js` | Node generator. Stamps the template into `films/<slug>/` from the per-couple JSON. |
 | `delivery/live/<slug>.json` | Per-couple config. Gitignored. Source of truth for that couple's videos and download password. |
-| `C:\Users\flyin\FI-Pipeline\scripts\reencode_hls_v2.py` | The v2 stream encoder (lives in FI-Pipeline, not here). |
+| `C:\Users\flyin\FI-Pipeline\app\hls_ladder.py` | The v2 stream ladder, used by the pipeline and `scripts\reencode_hls_v2.py` (lives in FI-Pipeline, not here). |
 | `delivery/workers/video-serve/` | The Cloudflare Worker at video.flyiniris.com. Serves HLS, thumbnails, password-gated downloads. |
 | `films/<slug>/` | Generated couple pages. Auto-deploys via Cloudflare Pages on push to main. |
 

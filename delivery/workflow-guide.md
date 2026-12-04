@@ -116,7 +116,7 @@ Edit:
 
 ### Step 3 and 4: Streams and R2 upload (FI-Pipeline)
 
-Streams are made by FI-Pipeline, never by scripts in this repo (old ones retired 2026-12-04, see `docs/retired/old-hls-ladder.md`). Sierra's export goes through the drop-folder pipeline (`C:\Users\flyin\FI-Pipeline\app\pipeline.py`: streams, R2 upload of streams + original + thumbnail, report to Studio; its switch to the v2 ladder is in progress 12/4). For a one-off film: `C:\Users\flyin\FI-Pipeline\scripts\reencode_hls_v2.py <slug> <work_dir> <video_id>=<FINAL.mp4>` (encodes, uploads to `couples/<slug>/hls/<video_id>/v2/` and checks it), then `scripts\promote_v2_in_place.py` moves it into the normal folder. The ladder is the TV-proven v2: 480p, 720p, 1080p, 4K H.264 plus 4K HEVC fMP4, capped VBR, fixed 6 s pieces, measured BANDWIDTH and CODECS; a 4K peak over 31 Mbps or a piece over 7 s fails the film.
+Streams are made by FI-Pipeline, never by scripts in this repo (old ones retired 2026-12-04, see `docs/retired/old-hls-ladder.md`). Since 2026-12-04 the drop-folder pipeline (`C:\Users\flyin\FI-Pipeline\app\pipeline.py`: streams, R2 upload of streams + original + thumbnail, report to Studio) writes the v2 ladder for every new film; the ladder lives once in `FI-Pipeline\app\hls_ladder.py`. Old films are moved with `FI-Pipeline\scripts\reencode_heavy_night.py`, or `scripts\reencode_hls_v2.py <slug> <work_dir> <video_id>=<FINAL.mp4>` (uploads to `couples/<slug>/hls/<video_id>/v2/` and checks it) + `scripts\promote_v2_in_place.py`. The ladder is the TV-proven v2: 480p, 720p, 1080p, 4K H.264 plus 4K HEVC fMP4, capped VBR, fixed 6 s pieces, measured BANDWIDTH and CODECS; a 4K peak over 31 Mbps or a piece over 7 s fails the film.
 
 Result in `fi-films`: `couples/<slug>/hls/<video_id>/` (master.m3u8 plus one folder per rung), `couples/<slug>/originals/<video_id>.mp4`, `couples/<slug>/thumbs/<video_id>.jpg`.
 
@@ -202,7 +202,7 @@ curl -s "https://video.flyiniris.com/couples/rachel-brandon/hls/highlight/master
 
 ### Add a video to an existing couple
 
-1. Sierra drops the export in the FI-Pipeline drop folder (or run `FI-Pipeline\scripts\reencode_hls_v2.py` then `promote_v2_in_place.py` for a one-off). That makes and uploads the streams.
+1. Sierra drops the export in the FI-Pipeline drop folder (or, for an old film, `FI-Pipeline\scripts\reencode_hls_v2.py` then `promote_v2_in_place.py`). That makes and uploads the streams.
 2. Upload the original: `rclone copy <video>.mp4 r2fi:fi-films/couples/<slug>/originals/` (the pipeline already does this).
 3. Upload the thumbnail: `rclone copy <video-id>.jpg r2fi:fi-films/couples/<slug>/thumbs/` (the pipeline already does this).
 4. Add the video entry to `delivery/live/<slug>.json`.

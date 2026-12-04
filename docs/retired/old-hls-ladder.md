@@ -32,8 +32,8 @@ Restore one for reference with `git show <commit>:<path>`. Never run them again.
 TV and phone playback stuttered and froze. The 4K rung actually ran about 45 to 100+ Mbps (cq 18 has no cap) while the master advertised 15 Mbps, so players picked 4K on links that could not carry it. Pieces ran up to 16 s instead of 6, and the rungs were cut at different points, so switching quality stalled. Roku AirPlay jammed until the TV restarted, and TVs rejected 4K H.264. Proof and history: iris-automation `docs/knowledge/film-tv-playback-handoff.md`.
 
 ## Where the current way lives (the only way)
-- Ladder and encoder: `C:\Users\flyin\FI-Pipeline\scripts\reencode_hls_v2.py` (`RUNGS`, `encode()`): 480p, 720p, 1080p, 4K H.264 plus 4K HEVC fMP4 (`hvc1`), capped VBR (`-b:v` / `-maxrate` / `-bufsize`), fixed 6 s pieces (`-g` = 6 x fps, `-no-scenecut`, `-forced-idr`), measured BANDWIDTH, AVERAGE-BANDWIDTH, CODECS, FRAME-RATE. Fails a film on a 4K peak over 31 Mbps, a piece over 7 s, or a length off the FINAL by more than 1 s.
-- New films: the FI-Pipeline drop folder (`FI-Pipeline\app\pipeline.py`), switching to the v2 ladder 2026-12-04.
+- Ladder (the one copy): `C:\Users\flyin\FI-Pipeline\app\hls_ladder.py` (`RUNGS`, `ladder_args()`, `finish()`), imported by `scripts\reencode_hls_v2.py`: 480p, 720p, 1080p, 4K H.264 plus 4K HEVC fMP4 (`hvc1`), capped VBR (`-b:v` / `-maxrate` / `-bufsize`), fixed 6 s pieces (`-g` = 6 x fps, `-no-scenecut`, `-forced-idr`), measured BANDWIDTH, AVERAGE-BANDWIDTH, CODECS, FRAME-RATE. Fails a film on a 4K peak over 31 Mbps, a piece over 7 s, or a length off the FINAL by more than 1 s.
+- New films: since 2026-12-04 the FI-Pipeline drop folder (`FI-Pipeline\app\pipeline.py`) writes the v2 ladder for every new film. FI-Pipeline's own retired note: `FI-Pipeline\docs\retired\old-hls-ladder.md`.
 - Old films re-encoded in place: `FI-Pipeline\scripts\reencode_heavy_night.py`; a verified `v2/` copy moved into the normal folder: `FI-Pipeline\scripts\promote_v2_in_place.py`.
 
 Kept here (not encoders): `pull-vimeo-thumbs.ps1`, `upscale-thumb.ps1`, `rename-r2.ps1/.sh`, the page generators and `delivery/workers/video-serve/`.
