@@ -23,7 +23,7 @@ End-to-end guide for setting up a new couple's film delivery page on flyiniris.c
 │     (video.flyiniris.com)                                    │
 │                                                             │
 │  Handles:                                                   │
-│  - HLS streaming (source-aware: 4K + 1080p, or 1080p only)  │
+│  - HLS streaming (v2 ladder: 480p to 4K, 4K HEVC)           │
 │  - Thumbnail serving                                        │
 │  - Password auth (JWT tokens)                               │
 │  - Full-resolution MP4 downloads (after auth)               │
@@ -35,8 +35,7 @@ End-to-end guide for setting up a new couple's film delivery page on flyiniris.c
 │                                                             │
 │  couples/<slug>/                                            │
 │    hls/<video-id>/master.m3u8        ← HLS playlist         │
-│    hls/<video-id>/4k/                ← present if 4K source │
-│    hls/<video-id>/1080p/             ← always present       │
+│    hls/<video-id>/480p/ 720p/ 1080p/ 4k/ 4k-hevc/  ← rungs  │
 │    originals/<video-id>.mp4          ← Full-res downloads   │
 │    thumbs/<video-id>.jpg             ← Sierra-curated thumb │
 └─────────────────────────────────────────────────────────────┘
@@ -110,75 +109,16 @@ Edit:
 **Notes:**
 - `slug` is the URL path: `flyiniris.com/films/rachel-brandon`.
 - `id` must match the MP4 filename without `.mp4`.
-- `duration` set to "0:00" initially. The transcoder fills it.
+- `duration` set to "0:00" initially. Fill it from ffprobe on the FINAL.
 - Up to 5 videos may have `hero: true`. Convention: teaser plus highlight at minimum; add story-session if delivered.
 - `password` is what the couple enters to unlock downloads. Never build it from the couple's names, initials, wedding date or slug: all of those are printed on the public page (2026-06-09 audit; board #65). Let Studio generate a random one (see Step 5), or use a random value like `k7pm-x3qd-9hrt`.
 - `category` must be one of: `highlight`, `teaser`, `archival`, `bonus`.
 
-### Step 3: Transcode to HLS
+### Step 3 and 4: Streams and R2 upload (FI-Pipeline)
 
-Converts each MP4 into a source-resolution-aware HLS ladder using NVIDIA NVENC.
+Streams are made by FI-Pipeline, never by scripts in this repo (old ones retired 2026-12-04, see `docs/retired/old-hls-ladder.md`). Sierra's export goes through the drop-folder pipeline (`C:\Users\flyin\FI-Pipeline\app\pipeline.py`: streams, R2 upload of streams + original + thumbnail, report to Studio; its switch to the v2 ladder is in progress 12/4). For a one-off film: `C:\Users\flyin\FI-Pipeline\scripts\reencode_hls_v2.py <slug> <work_dir> <video_id>=<FINAL.mp4>` (encodes, uploads to `couples/<slug>/hls/<video_id>/v2/` and checks it), then `scripts\promote_v2_in_place.py` moves it into the normal folder. The ladder is the TV-proven v2: 480p, 720p, 1080p, 4K H.264 plus 4K HEVC fMP4, capped VBR, fixed 6 s pieces, measured BANDWIDTH and CODECS; a 4K peak over 31 Mbps or a piece over 7 s fails the film.
 
-- 4K source (3840+ wide): `4k/` + `1080p/` ladder (2 rungs)
-- 1080p / 2K source: `1080p/` only (1 rung)
-- Sub-1080p source (rare): source-res passthrough into `1080p/`, no upscale
-
-**PowerShell (Windows):**
-```powershell
-cd C:\Users\flyin\Claude Projects\Landing Page\flyiniris\delivery\scripts
-
-.\transcode.ps1 `
-  -InputDir "C:\Videos\rachel-brandon" `
-  -ConfigFile "..\live\rachel-brandon.json" `
-  -OutputDir ".\output"
-```
-
-**Bash:**
-```bash
-cd ~/flyiniris/delivery/scripts
-
-./transcode.sh \
-  -i "/path/to/rachel-brandon" \
-  -c "../live/rachel-brandon.json" \
-  -o "./output"
-```
-
-**What it does:**
-- Reads each MP4 from InputDir.
-- Probes resolution per clip and emits the matching ladder.
-- 4K source: writes `output/<video-id>/4k/` and `output/<video-id>/1080p/` with HLS segments.
-- Sub-4K source: writes `output/<video-id>/1080p/` only.
-- Generates `master.m3u8` listing only the variants that exist.
-- Extracts a 1280x720 fallback thumbnail at 25 percent of duration via ffmpeg. This is a fallback for local-MP4-only flows; the canonical thumbnail flow is Sierra-curated via `pull-vimeo-thumbs.ps1`.
-- Updates the config JSON with measured durations.
-
-**Time estimate:** roughly 0.3 to 0.8 min per minute of source video on the RTX hardware (NVENC `-preset p7`). An 8-clip wedding catalog totaling 30 minutes of source typically finishes in 10 to 15 minutes wall clock.
-
-### Step 4: Upload to R2
-
-Upload HLS files, original MP4s, and thumbnails to the R2 bucket.
-
-**PowerShell:**
-```powershell
-.\upload.ps1 `
-  -CoupleSlug "rachel-brandon" `
-  -OutputDir ".\output" `
-  -OriginalDir "C:\Videos\rachel-brandon"
-```
-
-**Bash:**
-```bash
-./upload.sh \
-  -s "rachel-brandon" \
-  -o "./output" \
-  -r "/path/to/rachel-brandon"
-```
-
-**What it does:**
-- Syncs HLS files to `fi-films/couples/rachel-brandon/hls/`.
-- Syncs original MP4s to `fi-films/couples/rachel-brandon/originals/`.
-- Syncs thumbnails to `fi-films/couples/rachel-brandon/thumbs/`.
-- Verifies all uploads match.
+Result in `fi-films`: `couples/<slug>/hls/<video_id>/` (master.m3u8 plus one folder per rung), `couples/<slug>/originals/<video_id>.mp4`, `couples/<slug>/thumbs/<video_id>.jpg`.
 
 ### Step 5: Set the download password
 
@@ -262,13 +202,12 @@ curl -s "https://video.flyiniris.com/couples/rachel-brandon/hls/highlight/master
 
 ### Add a video to an existing couple
 
-1. Transcode just the new MP4 (put only that file in a temp folder).
-2. Upload the new HLS folder: `rclone copy output/<video-id>/ r2fi:fi-films/couples/<slug>/hls/<video-id>/`.
-3. Upload the original: `rclone copy <video>.mp4 r2fi:fi-films/couples/<slug>/originals/`.
-4. Upload the thumbnail: `rclone copy output/thumbs/<video-id>.jpg r2fi:fi-films/couples/<slug>/thumbs/`.
-5. Add the video entry to `delivery/live/<slug>.json`.
-6. Re-generate the page (Step 6 above).
-7. Commit and push.
+1. Sierra drops the export in the FI-Pipeline drop folder (or run `FI-Pipeline\scripts\reencode_hls_v2.py` then `promote_v2_in_place.py` for a one-off). That makes and uploads the streams.
+2. Upload the original: `rclone copy <video>.mp4 r2fi:fi-films/couples/<slug>/originals/` (the pipeline already does this).
+3. Upload the thumbnail: `rclone copy <video-id>.jpg r2fi:fi-films/couples/<slug>/thumbs/` (the pipeline already does this).
+4. Add the video entry to `delivery/live/<slug>.json`.
+5. Re-generate the page (Step 6 above).
+6. Commit and push.
 
 ### Remove a video from a couple
 
@@ -290,7 +229,7 @@ Update the password in `delivery/live/<slug>.json` to keep the local source alig
 ## Playback features
 
 Every couple page includes:
-- **Adaptive HLS streaming**, source-aware ladder: 4K + 1080p for hero deliverables (teaser, highlight, story session), 1080p only for day-of archival clips. Player picks the right rung based on connection and viewport.
+- **Adaptive HLS streaming**, the v2 ladder (480p, 720p, 1080p, 4K H.264, 4K HEVC for TVs and iPhones) from FI-Pipeline. Player picks the right rung based on connection and viewport.
 - **Chromecast**, cast to any Chromecast-enabled TV.
 - **AirPlay**, cast to Apple TV from Safari/iOS.
 - **Quality selector**, manual quality override in player controls.
@@ -305,10 +244,9 @@ Every couple page includes:
 | Problem | Fix |
 |---------|-----|
 | Video shows loading spinner forever | Check HLS files exist in R2: `rclone ls r2fi:fi-films/couples/<slug>/hls/<video-id>/`. |
-| Thumbnail missing (dark placeholder) | Upload thumbnail: `rclone copy output/thumbs/<id>.jpg r2fi:fi-films/couples/<slug>/thumbs/`. |
+| Thumbnail missing (dark placeholder) | Upload thumbnail: `rclone copy <id>.jpg r2fi:fi-films/couples/<slug>/thumbs/`. |
 | Download password not working | Verify KV value: `wrangler kv key get --binding=PASSWORDS <slug>`. |
 | Chromecast not showing | Must be on same Wi-Fi as Cast device. Only works in Chrome. |
 | Page not updating after push | Hard refresh (`Ctrl+Shift+R`). Cloudflare Pages can take 1 to 2 min. |
-| Transcode is very slow | Confirm NVENC is actually being used. ffmpeg should print `h264_nvenc` in stream encoder lines. If it's falling back to libx264 the GPU isn't reachable. Check `nvidia-smi`. |
 | rclone upload fails | Check remote: `rclone lsd r2fi:fi-films/`. If auth error, re-run `rclone config`. |
 | Generator rejects config | Read every error printed. Common: deprecated `names`/`date`/`photos`/`featured` fields, invalid category, slug not lowercase-hyphen. See spec Section 5. |

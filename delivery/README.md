@@ -12,7 +12,7 @@ Install these before proceeding:
 
 | Tool | Purpose | Install |
 |---|---|---|
-| **FFmpeg** | Video transcoding to HLS | [ffmpeg.org/download](https://ffmpeg.org/download.html). Must be in PATH. |
+| **FFmpeg** | ffprobe durations, thumbnail frames (streams come from FI-Pipeline) | [ffmpeg.org/download](https://ffmpeg.org/download.html). Must be in PATH. |
 | **rclone** | Upload files to Cloudflare R2 | [rclone.org/install](https://rclone.org/install/) |
 | **Node.js 18+** | Page generator and Worker development | [nodejs.org](https://nodejs.org/) |
 | **Wrangler CLI** | Deploy Workers and manage KV | `npm install -g wrangler` |
@@ -150,62 +150,16 @@ Real configs live in `delivery/live/<slug>.json` and are gitignored. Copy `deliv
 | `id` | string | yes | Unique within the couple. Must match the MP4 filename. |
 | `title` | string | optional | Display title. Defaults to id with hyphens replaced and first letter capped. |
 | `category` | string | yes | One of `highlight`, `teaser`, `archival`, `bonus`. Free-form values rejected. |
-| `duration` | string | optional | Set by the transcode script after measuring source. |
+| `duration` | string | optional | Measured with ffprobe on the FINAL (API-driven pages get it from the FI-Pipeline report). |
 | `order` | number | yes | Integer, lowest first. |
 | `hero` | boolean | optional | Marks a video for the full-width hero row at the top of the page. Up to 5 entries may have `hero: true`. The first hero is the primary CTA target. |
 | `playlist` | boolean | optional | Set `false` to exclude a video from the "Watch the Full Day" sequential playlist (use for non-day-of cuts like story sessions). Defaults to true for archival category, false otherwise. |
 
-### Step 3: Transcode videos
+### Step 3 and 4: Streams and R2 upload (FI-Pipeline)
 
-Creates source-resolution-aware HLS streams and a fallback thumbnail from the source MP4s. The ladder depends on the source resolution:
+Streams are made by FI-Pipeline, never by scripts in this repo (old ones retired 2026-12-04, see `docs/retired/old-hls-ladder.md`). Sierra's export goes through the drop-folder pipeline (`C:\Users\flyin\FI-Pipeline\app\pipeline.py`: streams, R2 upload of streams + original + thumbnail, report to Studio; its switch to the v2 ladder is in progress 12/4). For a one-off film: `C:\Users\flyin\FI-Pipeline\scripts\reencode_hls_v2.py <slug> <work_dir> <video_id>=<FINAL.mp4>` (encodes, uploads to `couples/<slug>/hls/<video_id>/v2/` and checks it), then `scripts\promote_v2_in_place.py` moves it into the normal folder. The ladder is the TV-proven v2: 480p, 720p, 1080p, 4K H.264 plus 4K HEVC fMP4, capped VBR, fixed 6 s pieces, measured BANDWIDTH and CODECS; a 4K peak over 31 Mbps or a piece over 7 s fails the film.
 
-- **4K source (3840+ wide):** 4K + 1080p ladder (two rungs).
-- **1080p / 2K source (1920+ wide):** 1080p only (one rung).
-- **Sub-1080p source (rare):** source-res passthrough into the 1080p folder. No upscale.
-
-Encoder is NVIDIA NVENC (`h264_nvenc -preset p7 -cq 18` for the top rung, `-cq 20` for the 1080p downscale rung). This step requires an NVIDIA GPU available to ffmpeg.
-
-**PowerShell (Windows):**
-
-```powershell
-.\delivery\scripts\transcode.ps1 `
-  -InputDir "C:\exports\amanda-boris" `
-  -ConfigFile "delivery\live\amanda-boris.json"
-```
-
-**Bash (Mac/Linux/WSL):**
-
-```bash
-./delivery/scripts/transcode.sh \
-  -i ./exports/amanda-boris \
-  -c delivery/live/amanda-boris.json
-```
-
-Output goes to `./output/` by default. NVENC is roughly 5 to 10x faster than libx264 on equivalent quality, so a typical 8-clip wedding catalog transcodes in roughly 10 to 20 minutes total depending on source lengths.
-
-The fallback thumbnail extracted here is overwritten by Sierra-curated Vimeo thumbnails when `delivery/scripts/pull-vimeo-thumbs.ps1` runs (Step 4.5 below). The ffmpeg fallback is useful only for local-MP4 flows that bypass Vimeo entirely.
-
-### Step 4: Upload to R2
-
-Uploads HLS streams, original MP4s, and thumbnails to the R2 bucket.
-
-**PowerShell:**
-
-```powershell
-.\delivery\scripts\upload.ps1 `
-  -CoupleSlug "amanda-boris" `
-  -OutputDir "./output" `
-  -OriginalDir "C:\exports\amanda-boris"
-```
-
-**Bash:**
-
-```bash
-./delivery/scripts/upload.sh \
-  amanda-boris \
-  ./output \
-  ./exports/amanda-boris
-```
+The pipeline writes `couples/<slug>/hls/<video_id>/`, `couples/<slug>/originals/<video_id>.mp4` and `couples/<slug>/thumbs/<video_id>.jpg` in `fi-films` with `rclone copy` (never sync). Sierra-curated Vimeo thumbnails still come from `delivery/scripts/pull-vimeo-thumbs.ps1` when needed.
 
 ### Step 5: Add the password to Worker KV
 
@@ -255,11 +209,7 @@ They can stream videos immediately, download full-resolution MP4s after entering
 flyiniris/
 ├── delivery/                            # Source code and tooling
 │   ├── generate-film-page.js            # Canonical Node page generator
-│   ├── scripts/
-│   │   ├── transcode.ps1                # FFmpeg HLS transcoder (PowerShell)
-│   │   ├── transcode.sh                 # FFmpeg HLS transcoder (Bash)
-│   │   ├── upload.ps1                   # R2 uploader (PowerShell)
-│   │   └── upload.sh                    # R2 uploader (Bash)
+│   ├── scripts/                         # Thumbnail and R2 rename helpers (streams come from FI-Pipeline)
 │   ├── archive/                         # Archived legacy tooling, not maintained
 │   │   └── generate.py                  # Legacy Python generator (replaced by Node)
 │   ├── workers/
@@ -314,7 +264,7 @@ The folder shape per video depends on the source. 4K hero deliverables (teaser, 
 
 Cloudflare R2 pricing:
 - Storage: $0.015/GB per month.
-- At roughly 3 to 8 GB per couple under the source-aware ladder (varies with how many clips are 4K hero deliverables vs 1080p day-of), about $0.05 to $0.12 per month per couple.
+- Per couple it depends on film length and the five v2 rungs; check the real size with `rclone size r2fi:fi-films/couples/<slug>`.
 - Class A operations (writes): $4.50 per million requests.
 - Class B operations (reads): $0.36 per million requests.
 - Egress: free (this is why R2 is great for video delivery).

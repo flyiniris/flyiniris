@@ -388,8 +388,8 @@ function main() {
 
   // Loud warning when durations are missing. Both live configs shipped with
   // empty durations on all videos, producing blank badge pills everywhere
-  // (audit 2026-06-09, fi-delivery #1). Backfill via ffprobe, see
-  // delivery/scripts/transcode.ps1 duration backfill block.
+  // (audit 2026-06-09, fi-delivery #1). Backfill with ffprobe on the FINAL
+  // (API-driven pages get duration from the FI-Pipeline report instead).
   const noDuration = videosArray.filter(v => !v.duration);
   if (noDuration.length > 0) {
     console.warn('');

@@ -38,13 +38,12 @@ generate it, see workflow-guide.md Step 5). Add one `videos[]` entry per MP4 fil
 Mark up to 5 with `"hero": true` (typically teaser, highlight, plus
 story-session if delivered).
 
-**3. Transcode, upload, set password, generate, ship.**
+**3. Streams and upload come from FI-Pipeline.** Streams are made by FI-Pipeline, never by scripts in this repo (old ones retired 2026-12-04, see `docs/retired/old-hls-ladder.md`). Sierra's export goes through the drop-folder pipeline (`C:\Users\flyin\FI-Pipeline\app\pipeline.py`: streams, R2 upload of streams + original + thumbnail, report to Studio; its switch to the v2 ladder is in progress 12/4). For a one-off film: `C:\Users\flyin\FI-Pipeline\scripts\reencode_hls_v2.py <slug> <work_dir> <video_id>=<FINAL.mp4>` (encodes, uploads to `couples/<slug>/hls/<video_id>/v2/` and checks it), then `scripts\promote_v2_in_place.py` moves it into the normal folder. The ladder is the TV-proven v2: 480p, 720p, 1080p, 4K H.264 plus 4K HEVC fMP4, capped VBR, fixed 6 s pieces, measured BANDWIDTH and CODECS; a 4K peak over 31 Mbps or a piece over 7 s fails the film.
+
+**4. Set password, generate, ship.**
 
 ```powershell
-cd "C:\Users\flyin\Claude Projects\Landing Page\flyiniris\delivery\scripts"
-.\transcode.ps1 -InputDir "C:\Videos\<slug>" -ConfigFile "..\live\<slug>.json" -OutputDir ".\output"
-.\upload.ps1 -CoupleSlug "<slug>" -OutputDir ".\output" -OriginalDir "C:\Videos\<slug>"
-cd ..\workers\video-serve
+cd "C:\Users\flyin\Claude Projects\Landing Page\flyiniris\delivery\workers\video-serve"
 wrangler kv key put --binding=PASSWORDS "<slug>" "<password-from-config>"
 cd ..\..\..
 node delivery/generate-film-page.js delivery/live/<slug>.json
@@ -73,82 +72,16 @@ machine, install:
 | Tool | Purpose | Where |
 |------|---------|-------|
 | Node.js 18+ | Runs the generator | nodejs.org |
-| ffmpeg with NVENC | HLS transcode | gyan.dev/ffmpeg/builds (full build) |
 | rclone | R2 uploads | rclone.org/downloads, then `rclone config` to add the `r2fi` remote with the Cloudflare R2 API token |
 | git | Repo + push | git-scm.com plus GitHub credentials |
 | wrangler CLI | KV password set | `npm install -g wrangler` then `wrangler login` |
 | PowerShell 7 | Scripting | Built into Windows 11 |
-| NVIDIA GPU (RTX recommended) | NVENC transcode | Optional but transcode is roughly 10x slower without it |
 
 Repo path: `C:\Users\flyin\Claude Projects\Landing Page\flyiniris\`.
 
-## Sierra automation: what would it take to give her control?
+## Sierra automation
 
-Right now this runbook requires Sean to run 7 commands across ffmpeg,
-rclone, wrangler, and git. Sierra cannot do this from her machine
-without setup. Four realistic paths, easiest to hardest.
-
-### Path A: One wrapper script (~1 to 2 hours of build)
-
-A single PowerShell script that takes a slug and an input folder and
-runs all 7 steps in sequence. Sierra sees one prompt for the couple's
-password and that's it.
-
-```powershell
-.\new-couple.ps1 -Slug rachel-brandon -InputDir "C:\Videos\rachel-brandon" -CoupleNames "Rachel & Brandon" -WeddingDate "October 12, 2024"
-```
-
-What Sierra needs on her own machine:
-- All the prerequisites in the table above (Node, ffmpeg, rclone, git,
-  wrangler) installed once.
-- All the credentials (rclone R2 token, GitHub auth, Cloudflare login)
-  configured once.
-- An NVIDIA GPU, or patience for CPU transcoding.
-- The repo cloned to her machine.
-
-What Sean needs to build:
-- One PowerShell wrapper script (`delivery/scripts/new-couple.ps1`).
-- A short setup doc for Sierra covering the prereqs and the folder
-  conventions.
-
-Cheapest path. Unblocks Sierra completely if her hardware can transcode.
-
-### Path B: Drag-drop GUI on Sierra's machine (~1 to 2 days of build)
-
-Same wrapper logic as Path A, but wrapped in a tiny local app (Tauri
-or Electron) with a drag-drop area for video files and a small form for
-couple metadata. No terminal commands. Same prerequisites, same GPU
-note, same machine setup.
-
-Worth doing only if Sierra finds the script intimidating after trying
-Path A.
-
-### Path C: Web admin on iris-studio with cloud transcode (~3 to 5 days)
-
-Sierra logs into iris-studio (Sean's CRM), creates a couple, uploads
-MP4s through her browser. The system pushes originals to R2, sends
-them to a transcode service (Cloudflare Stream is the obvious pick at
-roughly 1 cent per minute of transcoded video, so a 30-minute catalog
-costs about 30 cents), and ships the page when transcode finishes.
-
-Tradeoffs:
-- Most build effort.
-- Costs money per minute. Worth it for convenience and removing all
-  hardware requirements from Sierra.
-- Removes the GPU dependency entirely.
-
-Recommended only after a few couples have shipped via Path A or B and
-Sean confirms Sierra wants to be the primary operator long term.
-
-### Path D: Hybrid (recommended starting point)
-
-1. Build Path A this week (~2 hours).
-2. Sierra does the next 1 to 2 couples herself with the script.
-3. If she's comfortable, stay on Path A.
-4. If she wants zero terminal, build Path B.
-5. If GPU or install requirements become a blocker, jump to Path C.
-
-Avoids over-building before knowing what Sierra actually wants.
+Done: Sierra exports into the FI-Pipeline drop folder and the laptop makes the streams, uploads them and reports to Studio (next section). The old local-transcode paths (wrapper script, GUI, cloud transcode) are retired with the old scripts; see `docs/retired/old-hls-ladder.md`.
 
 ## Files to know
 
@@ -158,8 +91,7 @@ Avoids over-building before knowing what Sierra actually wants.
 | `delivery/templates/sw.js` | Service worker template. Cache version (`fi-shell-vN`) bumps when the template changes. |
 | `delivery/generate-film-page.js` | Node generator. Stamps the template into `films/<slug>/` from the per-couple JSON. |
 | `delivery/live/<slug>.json` | Per-couple config. Gitignored. Source of truth for that couple's videos and download password. |
-| `delivery/scripts/transcode.ps1` | NVENC HLS transcoder. |
-| `delivery/scripts/upload.ps1` | rclone uploader to R2. |
+| `C:\Users\flyin\FI-Pipeline\scripts\reencode_hls_v2.py` | The v2 stream encoder (lives in FI-Pipeline, not here). |
 | `delivery/workers/video-serve/` | The Cloudflare Worker at video.flyiniris.com. Serves HLS, thumbnails, password-gated downloads. |
 | `films/<slug>/` | Generated couple pages. Auto-deploys via Cloudflare Pages on push to main. |
 

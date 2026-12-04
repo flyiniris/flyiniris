@@ -27,6 +27,7 @@
 /.gitignore                 /   301
 /.gitattributes             /   301
 /delivery/*                 /   301
+/docs/*                     /   301
 /.claude/*                  /   301
 /.githooks/*                /   301
 /brand-kit/*                /   301
