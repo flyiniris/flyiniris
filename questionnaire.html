@@ -2926,12 +2926,15 @@
       var fd = new FormData();
       fd.append('file', file);
       if (contactId) fd.append('contact_id', contactId);
+      // Same proof as the form itself: without it the file waits for review.
+      if (token) fd.append('token', token);
+      if (linkKey) fd.append('link_key', linkKey);
       fetchOpts = { method: 'POST', body: fd };
     } else {
       fetchOpts = {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text: text, contact_id: contactId || null })
+        body: JSON.stringify({ text: text, contact_id: contactId || null, token: token, link_key: linkKey })
       };
     }
 
@@ -3677,6 +3680,8 @@
       return window.fiEnsureToken().then(post);
     });
   };</script>
-  <div class="cf-turnstile" data-sitekey="0x4AAAAAADvOdsuYXSLWQi9-" data-callback="fiTsCb" data-refresh-expired="auto" style="margin:12px 0;"></div>
+  <!-- Same corner as /start: unseen unless Cloudflare asks for a click, and then on screen.
+       It used to sit under the footer, where nobody would find it. -->
+  <div style="position:fixed;bottom:26px;right:22px;z-index:900"><div class="cf-turnstile" data-sitekey="0x4AAAAAADvOdsuYXSLWQi9-" data-callback="fiTsCb" data-refresh-expired="auto" data-appearance="interaction-only"></div></div>
 </body>
 </html>

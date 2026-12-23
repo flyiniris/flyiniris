@@ -1816,7 +1816,6 @@
       accent-color: #ffbd1d;
     }
     input[type="date"]::-webkit-calendar-picker-indicator {
-      filter: invert(0.8) sepia(1) saturate(5) hue-rotate(10deg) brightness(1.1);
       cursor: pointer;
       opacity: 0.85;
       padding: 4px;
@@ -2497,6 +2496,19 @@
 
     <!-- ========== INQUIRY (formerly quiz/calculator) ========== -->
     <div id="inquiry"></div>
+    <script>
+      // A link straight to the form (/#inquiry, /#quiz) landed below it, because the
+      // page gets shorter while it loads. Once loaded, go to the form again, unless
+      // the visitor already started scrolling.
+      (function () {
+        var id = location.hash.slice(1), moved = false;
+        if (id !== 'inquiry' && id !== 'quiz') return;
+        ['wheel', 'touchstart', 'keydown', 'mousedown'].forEach(function (e) { addEventListener(e, function () { moved = true; }, { passive: true, once: true }); });
+        addEventListener('load', function () {
+          setTimeout(function () { if (!moved) document.getElementById(id).scrollIntoView({ behavior: 'instant' }); }, 300);
+        });
+      })();
+    </script>
     <section id="quiz" class="section quiz-section" aria-label="Check your date and get pricing">
       <div class="section-inner reveal">
         <div id="quizApp"></div>
@@ -2945,10 +2957,20 @@
         // both-booked route, so the couple skips pricing nurture.
         var fullyBookedDate = '';
 
+        // The line under the date. Kept here because the form is redrawn when a box
+        // is ticked or a list is picked, which used to wipe it.
+        var availabilityLine = { date: '', html: '' };
+        function showAvailability(dateStr, html) {
+          if (availabilityLine.date !== dateStr) return; // they picked another date since
+          availabilityLine.html = html;
+          var el = document.getElementById('availability-msg');
+          if (el) el.innerHTML = html;
+        }
+
         function checkAvailability(dateStr) {
-          var msgEl = document.getElementById('availability-msg');
-          if (!msgEl || !dateStr) return;
-          msgEl.innerHTML = '<div class="av-spinner-wrap"><div class="av-spinner"></div><span class="av-spinner-text">Checking your date...</span></div>';
+          if (!dateStr) return;
+          availabilityLine = { date: dateStr, html: '' };
+          showAvailability(dateStr, '<div class="av-spinner-wrap"><div class="av-spinner"></div><span class="av-spinner-text">Checking your date...</span></div>');
           var startTime = Date.now();
           fetch(AVAILABILITY_URL + '?date=' + dateStr)
             .then(function(r) { return r.json(); })
@@ -2974,19 +2996,17 @@
               var elapsed = Date.now() - startTime;
               var delay = Math.max(0, 1750 - elapsed);
               setTimeout(function() {
-                if (msg) {
-                  msgEl.innerHTML = '<span class="av-result-fade" style="color:' + color + ';font-size:0.8rem;font-weight:500">' + icon + ' ' + msg + '</span>';
-                  setTimeout(function() { var s = msgEl.querySelector('.av-result-fade'); if (s) s.classList.add('visible'); }, 30);
-                } else {
-                  msgEl.innerHTML = '';
-                }
+                if (!msg) { showAvailability(dateStr, ''); return; }
+                showAvailability(dateStr, '<span class="av-result-fade" style="color:' + color + ';font-size:0.8rem;font-weight:500">' + icon + ' ' + msg + '</span>');
+                availabilityLine.html = availabilityLine.html.replace('av-result-fade"', 'av-result-fade visible"');
+                setTimeout(function() { var s = document.querySelector('#availability-msg .av-result-fade'); if (s) s.classList.add('visible'); }, 30);
               }, delay);
             })
             .catch(function(err) {
               console.log('Availability check error:', err);
               var elapsed = Date.now() - startTime;
               var delay = Math.max(0, 1750 - elapsed);
-              setTimeout(function() { msgEl.innerHTML = ''; }, delay);
+              setTimeout(function() { showAvailability(dateStr, ''); }, delay);
             });
         }
 
@@ -3148,6 +3168,8 @@
             else if (k === "phone") f.value = state.contactForm.phone;
             else if (state.contactForm[k] !== undefined) f.value = state.contactForm[k];
           }
+          var line = document.getElementById('availability-msg');
+          if (line && !state.contactForm.noDate && availabilityLine.date && availabilityLine.date === state.contactForm.weddingDate) line.innerHTML = availabilityLine.html;
           // Attach date availability checker (renders into #availability-msg
           // under the date field, the inline check the intro promises)
           var dateInput = document.getElementById('quiz-date');
@@ -3173,7 +3195,7 @@
           h += '<p class="quiz-intro-label" style="text-align:center">Flyin’ Iris ✦ Milwaukee, WI</p>';
           h += '<h2 class="quiz-question" tabindex="-1" style="outline:none;text-align:center">Start with your date.</h2>';
           h += '<p class="quiz-subtext" style="text-align:center">Tell us a little about your day. You’ll get our pricing and your date’s real-time availability the moment you hit the button.</p>';
-          h += '<p style="font-family:\'Outfit\',sans-serif;font-weight:400;font-size:0.8125rem;color:var(--text-secondary);text-align:center;margin:-8px 0 18px;letter-spacing:0.02em">Collections start at $2,800.</p>';
+          h += '<p style="font-family:\'Outfit\',sans-serif;font-weight:400;font-size:0.8125rem;color:var(--text-secondary);text-align:center;margin:6px 0 18px;letter-spacing:0.02em">Collections start at $2,800.</p>';
           if (/[?&]src=calculator/.test(window.location.search)) {
             h += '<p style="font-family:\'Outfit\',sans-serif;font-size:0.8125rem;color:var(--accent);text-align:center;margin:-6px 0 14px">The package builder unlocks right after this step. About a minute, then you build.</p>';
           }
