@@ -92,12 +92,18 @@
 /b                         /  301
 /b/*                       /  301
 
+# Hand-made package page with a working Lock In button, taken down 2026-12-23
+# (docs/retired/hand-made-package-page.md). 302, so it can point somewhere else
+# later. Never put a couple's private page address here: this file is public.
+/yours/taylor-justin       /  302
+/yours/taylor-justin/*     /  302
+
 # /watch is the new name for the personalised FILM PLAYER (yours.html), renamed
 # 2026-09-15 because THREE different things were called "yours" and it caused a
 # real mix-up (someone nearly retired the wrong page):
 #   /watch          this film player, showing an example film. Renamed.
-#   /yours/<slug>   per-couple package pages in the yours/ DIRECTORY
-#                   (taylor-justin, taylor-neil). Untouched.
+#   /yours/<slug>   the last hand-made package page in the yours/ DIRECTORY
+#                   (taylor-neil, read only). Untouched.
 #   prep.flyiniris.com/yours/<slug>   the personal package page. Untouched.
 #
 # This is a 200 REWRITE, not a 301, and deliberately so:
