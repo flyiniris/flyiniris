@@ -2916,6 +2916,13 @@
     runAnalyzer(f, text);
   });
 
+  // The server's own words for the couple, only when they are a plain sentence
+  // ("Request blocked" and other codes are not). '' means use our general message.
+  function plainSentence(v) {
+    var s = typeof v === 'string' ? v.trim() : '';
+    return s.length < 300 && /^[A-Z][^<>{}\r\n]* [^<>{}\r\n]*[.!?]$/.test(s) ? s : '';
+  }
+
   function runAnalyzer(file, text) {
     analyzeBtn.disabled = true;
     showStatus('info', '<span class="timeline-spinner"></span>Reading your timeline...');
@@ -2939,18 +2946,25 @@
     }
 
     fetch(url, fetchOpts).then(function (r) {
-      if (!r.ok) throw new Error('HTTP ' + r.status);
-      return r.json();
+      if (r.ok) return r.json();
+      return r.json().catch(function () { return null; }).then(function (b) {
+        var err = new Error('HTTP ' + r.status);
+        err.serverSays = plainSentence(b && b.error);
+        throw err;
+      });
     }).then(function (resp) {
       analyzeBtn.disabled = false;
       applyAnalyzerResult(resp);
     }).catch(function (err) {
       analyzeBtn.disabled = false;
       showStatus('error',
-        "Couldn't read that timeline. Try a different file or paste the text instead. (We'll fall back to manual fill if this isn't working.) " +
+        '<span id="timeline-error-text"></span> ' +
         '<button type="button" class="btn-text" id="btn-retry">Try again</button> ' +
         '<button type="button" class="btn-text" id="btn-skip">Skip and fill manually</button>'
       );
+      // Set as text, never as HTML.
+      document.getElementById('timeline-error-text').textContent = (err && err.serverSays) ||
+        "Couldn't read that timeline. Try a different file or paste the text instead. (We'll fall back to manual fill if this isn't working.)";
       var retry = document.getElementById('btn-retry');
       var skip = document.getElementById('btn-skip');
       if (retry) retry.addEventListener('click', function () { clearStatus(); });
