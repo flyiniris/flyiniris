@@ -3508,6 +3508,8 @@
             var inqTracking = getTrackingData();
             var gaSession = window.fiInquiryGaSession && window.fiInquiryGaSession();
             if (gaSession) inqTracking.gaSession = gaSession;
+            var gaClientId = window.fiGaClientId && window.fiGaClientId();
+            if (gaClientId) inqTracking.ga_client_id = gaClientId;
             inqTracking.event_id = inqEventId;
             var shortInquiry = Object.assign({
               submissionType: 'inquiry',

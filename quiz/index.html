@@ -1455,6 +1455,8 @@ async function submitEmail() {
   // (from /fi-attribution.js, loaded in the head).
   try { const vid = localStorage.getItem('fi_visitor_id'); if (vid) tracking.visitor_id = vid; } catch (e) { /* ignore */ }
   if (window.fiReferrerData) Object.assign(tracking, window.fiReferrerData());
+  const gaClientId = window.fiGaClientId && window.fiGaClientId();
+  if (gaClientId) tracking.ga_client_id = gaClientId;
   const fbp = qGetCookie('_fbp');
   const fbc = qGetCookie('_fbc');
   if (fbp) tracking.fbp = fbp;

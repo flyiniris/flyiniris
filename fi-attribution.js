@@ -117,21 +117,36 @@
     return out;
   };
 
+  var measurement = 'G-XGSWD6JW3E';
+  function analyticsAllowed() {
+    if (!/^(?:www\.)?flyiniris\.com$/i.test(location.hostname) ||
+        /(?:^|;\s*)fi_(?:staff|ours)=1(?:;|$)/.test(document.cookie) ||
+        new URLSearchParams(location.search).get('fi_ours') === '1' || window['ga-disable-' + measurement]) return false;
+    var commands = window.dataLayer || [];
+    for (var i = commands.length - 1; i >= 0; i--) {
+      var row = commands[i];
+      if (row && row[0] === 'consent' && row[2] && row[2].analytics_storage) return row[2].analytics_storage === 'granted';
+    }
+    return true;
+  }
+
+  // Google's visitor number for the homepage, /start and quiz forms, so a booked
+  // call can be traced to the ad or page it came from. It is the number part of
+  // Google's own _ga cookie ("GA1.1.<number>.<number>"). Loads nothing. Empty when
+  // Google is blocked, has not set it, or this is one of our own devices, and then
+  // the forms send no such field.
+  window.fiGaClientId = function () {
+    try {
+      if (!analyticsAllowed()) return '';
+      var m = document.cookie.match(/(?:^|;\s*)_ga=GA\d+\.[\d-]+\.(\d+\.\d+)(?:;|$)/);
+      return m ? m[1] : '';
+    } catch (e) { return ''; }
+  };
+
   // The homepage configures GA4 through GTM. /start uses gtag directly.
   // Ask the already loaded tag for its own identifiers before an inquiry.
   if (/^\/(?:index\.html|start(?:\.html)?\/?)?$/.test(location.pathname)) {
-    var measurement = 'G-XGSWD6JW3E', latest = null, lastAttempt = 0;
-    function analyticsAllowed() {
-      if (!/^(?:www\.)?flyiniris\.com$/i.test(location.hostname) ||
-          /(?:^|;\s*)fi_(?:staff|ours)=1(?:;|$)/.test(document.cookie) ||
-          new URLSearchParams(location.search).get('fi_ours') === '1' || window['ga-disable-' + measurement]) return false;
-      var commands = window.dataLayer || [];
-      for (var i = commands.length - 1; i >= 0; i--) {
-        var row = commands[i];
-        if (row && row[0] === 'consent' && row[2] && row[2].analytics_storage) return row[2].analytics_storage === 'granted';
-      }
-      return true;
-    }
+    var latest = null, lastAttempt = 0;
     function refreshSession() {
       if (!analyticsAllowed()) { latest = null; return; }
       var g = window.gtag;
