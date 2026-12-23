@@ -44,7 +44,7 @@ story-session if delivered).
 
 ```powershell
 cd "C:\Users\flyin\Claude Projects\Landing Page\flyiniris\delivery\workers\video-serve"
-wrangler kv key put --binding=PASSWORDS "<slug>" "<password-from-config>"
+wrangler kv key put --remote --binding=PASSWORDS "<slug>" "<password-from-config>"
 cd ..\..\..
 node delivery/generate-film-page.js delivery/live/<slug>.json
 git add films/<slug>/ ; git commit -m "Add <Couple Names> film delivery page" ; git push
@@ -116,7 +116,7 @@ node "C:\Users\flyin\Claude Projects\Landing Page\flyiniris\delivery\generate-ba
   "Story Session Film").
 - The command refuses to overwrite a page that still has baked videos.
   Seed that slug's API row first, then rerun with `--force`.
-- Downloads still need the password in the PASSWORDS KV (the `wrangler kv key put` line in the happy path).
+- Downloads still need the password in the PASSWORDS KV (the `wrangler kv key put --remote` line in the happy path; without `--remote`, wrangler 4 only writes to this laptop).
 - Many couples at once: `node delivery/generate-batch.js couples.json`
   with an array of `{ slug, coupleNames, weddingDate }`.
 
@@ -201,7 +201,7 @@ If you edit `delivery/templates/couple-page.html` (layout, player, etc.):
 2. Check the page actually loads: hit `flyiniris.com/films/<slug>/` yourself.
 3. Check the worker is alive: `curl -sI https://video.flyiniris.com/couples/<slug>/thumbs/teaser.jpg` should return 200.
 4. Check R2 has the files: `rclone lsd r2fi:fi-films/couples/<slug>/hls/`.
-5. If the password is the issue: `wrangler kv key get --binding=PASSWORDS <slug>` from `delivery/workers/video-serve/`.
+5. If the password is the issue: `wrangler kv key get --remote --binding=PASSWORDS <slug>` from `delivery/workers/video-serve/`.
 
 Past gotchas worth knowing about (all fixed in current template, but
 useful context if a regression ever appears):

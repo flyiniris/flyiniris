@@ -130,10 +130,10 @@ By hand (only if Studio is unavailable), with a random value, never initials plu
 
 ```bash
 cd delivery/workers/video-serve
-wrangler kv key put --binding=PASSWORDS "rachel-brandon" "k7pm-x3qd-9hrt"
+wrangler kv key put --remote --binding=PASSWORDS "rachel-brandon" "k7pm-x3qd-9hrt"
 ```
 
-(Note: modern wrangler 4.x uses `kv key` with a space, not the older `kv:key` colon form. The colon form silently fails on current wrangler.)
+(Note: modern wrangler 4.x uses `kv key` with a space, not the older `kv:key` colon form. The colon form silently fails on current wrangler. `--remote` is required: without it wrangler 4 reads and writes a pretend store on this laptop, and the live password never changes.)
 
 The key is the couple slug. The value is the password from the config JSON.
 
@@ -221,7 +221,7 @@ curl -s "https://video.flyiniris.com/couples/rachel-brandon/hls/highlight/master
 
 ```bash
 cd delivery/workers/video-serve
-wrangler kv key put --binding=PASSWORDS "<slug>" "<new-random-password>"
+wrangler kv key put --remote --binding=PASSWORDS "<slug>" "<new-random-password>"
 ```
 
 Update the password in `delivery/live/<slug>.json` to keep the local source aligned with KV. The config file is gitignored so the new password stays local. Changing the password revokes every signed download link sent for the old one, so send the couple a fresh link. Studio does the same with POST .../password and `{"rotate": true}`.
@@ -245,7 +245,7 @@ Every couple page includes:
 |---------|-----|
 | Video shows loading spinner forever | Check HLS files exist in R2: `rclone ls r2fi:fi-films/couples/<slug>/hls/<video-id>/`. |
 | Thumbnail missing (dark placeholder) | Upload thumbnail: `rclone copy <id>.jpg r2fi:fi-films/couples/<slug>/thumbs/`. |
-| Download password not working | Verify KV value: `wrangler kv key get --binding=PASSWORDS <slug>`. |
+| Download password not working | Verify KV value: `wrangler kv key get --remote --binding=PASSWORDS <slug>`. |
 | Chromecast not showing | Must be on same Wi-Fi as Cast device. Only works in Chrome. |
 | Page not updating after push | Hard refresh (`Ctrl+Shift+R`). Cloudflare Pages can take 1 to 2 min. |
 | rclone upload fails | Check remote: `rclone lsd r2fi:fi-films/`. If auth error, re-run `rclone config`. |

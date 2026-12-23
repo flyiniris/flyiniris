@@ -4,7 +4,7 @@ Cloudflare Worker that serves HLS video streams and thumbnails from R2, handles 
 
 ## Prerequisites
 
-- Node.js 18+
+- Node.js 22.19+ (wrangler 4 needs it)
 - Wrangler CLI: `npm install -g wrangler`
 - Authenticated with Cloudflare: `wrangler login`
 
@@ -40,8 +40,10 @@ Enter a strong random string when prompted.
 ### Add a couple password
 
 ```bash
-wrangler kv key put --binding=PASSWORDS "<slug>" "<password>"
+wrangler kv key put --remote --binding=PASSWORDS "<slug>" "<password>"
 ```
+
+`--remote` is required: without it wrangler 4 reads and writes a pretend store on this laptop, and the live password never changes.
 
 ## Deploy
 

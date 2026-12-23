@@ -9,6 +9,6 @@
     "test": "node --test test/photos.test.mjs"
   },
   "devDependencies": {
-    "wrangler": "^3"
+    "wrangler": "^4.177.0"
   }
 }

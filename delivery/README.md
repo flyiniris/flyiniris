@@ -14,7 +14,7 @@ Install these before proceeding:
 |---|---|---|
 | **FFmpeg** | ffprobe durations, thumbnail frames (streams come from FI-Pipeline) | [ffmpeg.org/download](https://ffmpeg.org/download.html). Must be in PATH. |
 | **rclone** | Upload files to Cloudflare R2 | [rclone.org/install](https://rclone.org/install/) |
-| **Node.js 18+** | Page generator and Worker development | [nodejs.org](https://nodejs.org/) |
+| **Node.js 22.19+** | Page generator and Worker development | [nodejs.org](https://nodejs.org/) |
 | **Wrangler CLI** | Deploy Workers and manage KV | `npm install -g wrangler` |
 
 Verify everything is installed:
@@ -165,10 +165,10 @@ The pipeline writes `couples/<slug>/hls/<video_id>/`, `couples/<slug>/originals/
 
 ```bash
 cd delivery/workers/video-serve
-wrangler kv key put --binding=PASSWORDS "amanda-boris" "ab083125"
+wrangler kv key put --remote --binding=PASSWORDS "amanda-boris" "ab083125"
 ```
 
-Replace `amanda-boris` with the couple's slug and `ab083125` with the password from the config JSON. Note: modern wrangler 4.x uses `kv key` with a space, not `kv:key` with a colon. Older docs and prior session notes used the colon form, which now silently fails.
+Replace `amanda-boris` with the couple's slug and `ab083125` with the password from the config JSON. Note: modern wrangler 4.x uses `kv key` with a space, not `kv:key` with a colon. Older docs and prior session notes used the colon form, which now silently fails. `--remote` is required: without it wrangler 4 reads and writes a pretend store on this laptop, and the live password never changes.
 
 ### Step 6: Generate the couple page
 
@@ -317,7 +317,7 @@ The password lives in Worker KV. Ensure the KV key matches the slug exactly:
 
 ```bash
 cd delivery/workers/video-serve
-wrangler kv key get --binding=PASSWORDS "amanda-boris"
+wrangler kv key get --remote --binding=PASSWORDS "amanda-boris"
 ```
 
 If it returns nothing, the key was not set. Re-run the `kv key put` command from Step 5.
