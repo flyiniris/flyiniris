@@ -1474,7 +1474,7 @@ async function submitEmail() {
       submissionType: 'quiz',
       found,
       referralName: referralName || undefined,
-      filmVibe: style.name, // plain text: the Worker reads this as text, and a list crashed it
+      filmVibe: [style.name],
       variant: 'quiz',
       event_id: leadEventId
     }, tracking));
