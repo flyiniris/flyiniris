@@ -48,6 +48,16 @@
 /blog/*                     /  301
 /story-sessions             /  301
 
+# Addresses people guess or type that never had a page (site audit 2026-12-23).
+# Same targets as the old Squarespace rules above for the same subject.
+/contact                    /#inquiry  301
+/book                       /#inquiry  301
+/pricing                    /#inquiry  301
+/investment                 /#investment  301
+/about                      /#about  301
+/portfolio                  /films  301
+/reviews                    /  301
+
 # /agreement system: SPA shells live at /_shells/agreement and
 # /_shells/agreement-signed (renamed to avoid clean-URL strip conflict
 # with the redirects below). Worker on agreement.flyiniris.com fetches
