@@ -1117,7 +1117,7 @@
     renderPaymentsCard(invoices, contract.total);
 
     // Questionnaire card (includes day-of timeline status)
-    renderQuestionnaireCard(questionnaire_completed, timeline_uploaded, contact);
+    renderQuestionnaireCard(questionnaire_completed, timeline_uploaded, token);
 
     // Upgrade entry: signed agreement, wedding still ahead.
     renderUpgradeCta(contract, contact, token);
@@ -1326,15 +1326,14 @@
   // Combined card: the day-of timeline upload is step 0 of the questionnaire
   // flow, so questionnaire + timeline are one process, not two. Green
   // "Completed" requires BOTH questionnaire_completed AND timeline_uploaded.
-  function renderQuestionnaireCard(completed, timelineUploaded, contact) {
+  function renderQuestionnaireCard(completed, timelineUploaded, token) {
     const badge = document.getElementById('questionnaire-badge');
     const detail = document.getElementById('questionnaire-detail');
     const link = document.getElementById('questionnaire-link');
 
-    const qParams = new URLSearchParams();
-    if (contact.first_name) qParams.set('fn', contact.first_name);
-    if (contact.email) qParams.set('email', contact.email);
-    const qUrl = 'https://flyiniris.com/questionnaire' + (qParams.toString() ? '?' + qParams.toString() : '');
+    // Our server sends them on to the questionnaire with their own link code, so
+    // what they send is saved to their file.
+    const qUrl = `${API_BASE}/api/portal/${encodeURIComponent(token)}/questionnaire`;
     const checkSvg = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
 
     if (completed && timelineUploaded) {
