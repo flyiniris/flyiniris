@@ -2497,15 +2497,21 @@
     <!-- ========== INQUIRY (formerly quiz/calculator) ========== -->
     <div id="inquiry"></div>
     <script>
-      // A link straight to the form (/#inquiry, /#quiz) landed below it, because the
-      // page gets shorter while it loads. Once loaded, go to the form again, unless
-      // the visitor already started scrolling.
+      // A link straight to the form or a section (/#inquiry, /#about) landed below it, because
+      // the page gets shorter while it loads. Once loaded, go there again, unless
+      // the visitor already started scrolling. Smooth scrolling is off until then: the
+      // browser's own glide there kept running after our jump and went past it.
       (function () {
-        var id = location.hash.slice(1), moved = false;
-        if (id !== 'inquiry' && id !== 'quiz') return;
+        var id = location.hash.slice(1), moved = false, root = document.documentElement;
+        if (!id) return;
+        root.style.scrollBehavior = 'auto';
         ['wheel', 'touchstart', 'keydown', 'mousedown'].forEach(function (e) { addEventListener(e, function () { moved = true; }, { passive: true, once: true }); });
         addEventListener('load', function () {
-          setTimeout(function () { if (!moved) document.getElementById(id).scrollIntoView({ behavior: 'instant' }); }, 300);
+          setTimeout(function () {
+            var el = document.getElementById(id);
+            if (el && !moved) el.scrollIntoView();
+            root.style.scrollBehavior = '';
+          }, 300);
         });
       })();
     </script>
