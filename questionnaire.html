@@ -1912,6 +1912,8 @@
   // Email 2 (pre-wedding-6w) and booked-05 timeline-anchor CTAs send token URLs;
   // every other email uses contactId. Identity is whichever the URL carries.
   var token = params.get('token') || '';
+  // Code in the emailed link (?k=) that proves the couple opened their own.
+  var linkKey = params.get('k') || '';
   var prefillEmail = params.get('email') || '';
   var prefillFirstName = params.get('firstName') || '';
   var prefillVenue = params.get('venue') || '';
@@ -3105,6 +3107,10 @@
 
     // Build body with all 79 canonical fields + identity
     var body = { contact_id: contactId, email: prefillEmail, first_name: prefillFirstName };
+    // Proof of the couple's own link. Without it the Worker saves the answers
+    // for review instead of applying them.
+    if (token) body.token = token;
+    if (linkKey) body.link_key = linkKey;
     var totalPopulated = 0, autofilledCount = 0, confirmedCount = 0, editedCount = 0;
     FIELD_NAMES.forEach(function (n) {
       var v = readFieldValue(n);
