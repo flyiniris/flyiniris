@@ -3427,6 +3427,12 @@
         return r.json();
       })
       .then(function (data) {
+        // Already sent: show the thank-you screen, not an empty form.
+        if (data && data.status === 'submitted') {
+          quickstartStep.classList.remove('active');
+          goToStep(7);
+          return;
+        }
         // The token endpoint returns a contact block with first_name and
         // partner_name (= fiancs_first_name). Capture for the getting-ready
         // labels even before the rich /api/contact chain resolves.
