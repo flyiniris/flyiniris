@@ -1529,6 +1529,12 @@
     function thumbUrlFor(slug) {
       return THUMB_OVERRIDES[slug] || ('https://video.flyiniris.com/couples/' + slug + '/thumbs/thumb.jpg');
     }
+    // Cards show an 800 px copy (/thumbs/venues/<slug>.webp, 16:9, WebP quality 80) of the
+    // picture above: the full ones are up to 3840 px wide and made this page 10 MB on a phone.
+    // Swapped a cover or added a film? Make a new copy too. With no copy, the card uses the full one.
+    function cardThumbFor(slug) {
+      return '/thumbs/venues/' + slug + '.webp';
+    }
 
     var REGION_LABELS = {
       'milwaukee': 'Milwaukee',
@@ -1565,7 +1571,7 @@
       var grid = document.getElementById('venue-grid');
       var html = '';
       FILMS.forEach(function(film) {
-        var thumb = thumbUrlFor(film.slug);
+        var thumb = cardThumbFor(film.slug);
         var regionLabel = REGION_LABELS[film.region] || film.region;
         var seasonLabel = SEASON_LABELS[film.season] || film.season;
         var typeLabel = TYPE_LABELS[film.type] || film.type;
@@ -1576,7 +1582,7 @@
           tagsHtml += '<span class="card-tag">' + v + '</span>';
         });
         html += '<article class="venue-card" data-slug="' + film.slug + '" data-region="' + film.region + '" data-season="' + film.season + '" data-type="' + film.type + '" role="button" tabindex="0" aria-label="Watch ' + film.couple + '\'s film at ' + film.venue + '">';
-        html += '<div class="card-thumb"><img src="' + thumb + '" alt="' + film.couple + ' wedding at ' + film.venue + '" loading="lazy">';
+        html += '<div class="card-thumb"><img src="' + thumb + '" alt="' + film.couple + ' wedding at ' + film.venue + '" loading="lazy" onerror="this.onerror=null;this.src=\'' + thumbUrlFor(film.slug) + '\'">';
         html += '<div class="card-play-icon"><svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M8 5v14l11-7z"/></svg></div>';
         html += '</div>';
         html += '<div class="card-body">';
