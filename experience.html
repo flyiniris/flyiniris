@@ -2515,7 +2515,7 @@
             });
           }).then(function(r) {
             if (!r.ok) throw new Error('save HTTP ' + r.status);
-            showToast('Package saved! Check your texts.');
+            showToast('Package saved!');
             btn.textContent = 'Saved';
           }).catch(function() {
             showToast('That save did not go through. Give it another tap?');
