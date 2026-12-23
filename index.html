@@ -3111,6 +3111,24 @@
           }
         }
 
+        // A field that failed the submit check: marked wrong for screen readers
+        // and tied to the message printed under it (id "<field>-error").
+        function badField(bad, id) {
+          return bad ? ' aria-invalid="true" aria-describedby="' + id + '-error"' : '';
+        }
+
+        // After a failed submit, take people to the first field that needs
+        // them, label included, just below the fixed header. On a phone the
+        // first fields are above the screen when the button is tapped.
+        function goToFirstBadField() {
+          var el = quizApp.querySelector('[aria-invalid="true"]');
+          if (!el) return;
+          try { el.focus({ preventScroll: true }); } catch (e) { el.focus(); }
+          var nav = document.querySelector('.nav');
+          var label = quizApp.querySelector('label[for="' + el.id + '"]') || el;
+          window.scrollTo(0, label.getBoundingClientRect().top + window.pageYOffset - (nav ? nav.offsetHeight : 0) - 20);
+        }
+
         // --- RENDER ---
         function render() {
           var html = '<div class="quiz-container">';
@@ -3164,22 +3182,22 @@
           // First names row
           h += '<div class="quiz-form-row">';
           h += '<div class="quiz-form-group"><label class="quiz-form-label" for="qf-name">Your First Name <span style="color:var(--accent)">*</span></label>';
-          h += '<input type="text" id="qf-name" class="quiz-form-input' + (t && !nOk ? ' error' : '') + '" data-field="name" placeholder="Your first name" autocomplete="given-name">';
-          if (t && !nOk) h += '<p class="quiz-form-error">We need your first name!</p>';
+          h += '<input type="text" id="qf-name" class="quiz-form-input' + (t && !nOk ? ' error' : '') + '"' + badField(t && !nOk, 'qf-name') + ' data-field="name" placeholder="Your first name" autocomplete="given-name">';
+          if (t && !nOk) h += '<p class="quiz-form-error" id="qf-name-error">We need your first name!</p>';
           h += '</div>';
           h += '<div class="quiz-form-group"><label class="quiz-form-label" for="qf-partner">Partner’s First Name <span style="color:var(--accent)">*</span></label>';
-          h += '<input type="text" id="qf-partner" class="quiz-form-input' + (t && !paOk ? ' error' : '') + '" data-field="partner" placeholder="Their first name">';
-          if (t && !paOk) h += '<p class="quiz-form-error">We’d love their name too!</p>';
+          h += '<input type="text" id="qf-partner" class="quiz-form-input' + (t && !paOk ? ' error' : '') + '"' + badField(t && !paOk, 'qf-partner') + ' data-field="partner" placeholder="Their first name">';
+          if (t && !paOk) h += '<p class="quiz-form-error" id="qf-partner-error">We’d love their name too!</p>';
           h += '</div></div>';
           // Email
           h += '<div><label class="quiz-form-label" for="qf-email">Email <span style="color:var(--accent)">*</span></label>';
-          h += '<input type="email" id="qf-email" class="quiz-form-input' + (t && !eOk ? ' error' : '') + '" data-field="email" placeholder="you@email.com" autocomplete="email">';
-          if (t && !eOk) h += '<p class="quiz-form-error">' + (f.email.length ? 'Hmm, that doesn’t look right. Double check?' : 'We need your email to send your pricing!') + '</p>';
+          h += '<input type="email" id="qf-email" class="quiz-form-input' + (t && !eOk ? ' error' : '') + '"' + badField(t && !eOk, 'qf-email') + ' data-field="email" placeholder="you@email.com" autocomplete="email">';
+          if (t && !eOk) h += '<p class="quiz-form-error" id="qf-email-error">' + (f.email.length ? 'Hmm, that doesn’t look right. Double check?' : 'We need your email to send your pricing!') + '</p>';
           h += '</div>';
           // Phone + single non-marketing SMS consent
           h += '<div><label class="quiz-form-label" for="qf-phone">Phone (optional)</label>';
-          h += '<input type="tel" id="qf-phone" class="quiz-form-input' + (t && !pOk ? ' error' : '') + '" data-field="phone" placeholder="(414) 555-1234" autocomplete="tel">';
-          if (t && !pOk) h += '<p class="quiz-form-error">Enter a valid 10-digit number or leave this blank.</p>';
+          h += '<input type="tel" id="qf-phone" class="quiz-form-input' + (t && !pOk ? ' error' : '') + '"' + badField(t && !pOk, 'qf-phone') + ' data-field="phone" placeholder="(414) 555-1234" autocomplete="tel">';
+          if (t && !pOk) h += '<p class="quiz-form-error" id="qf-phone-error">Enter a valid 10-digit number or leave this blank.</p>';
           h += '<div id="qf-sms-choice" style="margin-top:8px"' + (isValidPhone(f.phone) ? '' : ' hidden') + '>';
           h += '<button type="button" class="quiz-checkbox-wrap" data-action="toggle-sms-nonmarketing" role="checkbox" aria-checked="' + (f.smsNonMarketing ? 'true' : 'false') + '">';
           h += '<div class="quiz-checkbox' + (f.smsNonMarketing ? ' checked' : '') + '">' + (f.smsNonMarketing ? '<span>✓</span>' : '') + '</div>';
@@ -3190,9 +3208,9 @@
           var minDate = new Date().toISOString().split('T')[0];
           var savedDate = f.noDate ? '' : ((state.contactForm && state.contactForm.weddingDate) || '');
           h += '<div><label class="quiz-form-label" for="quiz-date">Wedding Date <span style="color:var(--accent)">*</span></label>';
-          h += '<input type="date" id="quiz-date" class="quiz-form-input' + (t && !dOk ? ' error' : '') + '" min="' + minDate + '" max="2029-12-31" value="' + savedDate + '" placeholder="Select your date"' + (f.noDate ? ' disabled aria-disabled="true" style="opacity:0.45"' : '') + '>';
+          h += '<input type="date" id="quiz-date" class="quiz-form-input' + (t && !dOk ? ' error' : '') + '"' + badField(t && !dOk, 'quiz-date') + ' min="' + minDate + '" max="2029-12-31" value="' + savedDate + '" placeholder="Select your date"' + (f.noDate ? ' disabled aria-disabled="true" style="opacity:0.45"' : '') + '>';
           h += '<div id="availability-msg" style="min-height:0;margin-top:6px" aria-live="polite"></div>';
-          if (t && !dOk) h += '<p class="quiz-form-error">We need your date to check availability! No date yet? Tick the box below.</p>';
+          if (t && !dOk) h += '<p class="quiz-form-error" id="quiz-date-error">We need your date to check availability! No date yet? Tick the box below.</p>';
           // No-date option (2026-11-16), the homepage twin of /start's "We
           // don't have a date yet." ghost: weddingDate submits blank and the
           // Worker's dateless handling takes it from there (welcome variant
@@ -3210,13 +3228,13 @@
           // 2026-07-03 short-form rewrite; restored because 46 of 47
           // inquiries since then arrived with no source at all.
           h += '<div><label class="quiz-form-label" for="qf-found">How did you find us? <span style="color:var(--accent)">*</span></label>';
-          h += '<select id="qf-found" class="quiz-form-input' + (t && !fOk ? ' error' : '') + '" data-field="found">';
+          h += '<select id="qf-found" class="quiz-form-input' + (t && !fOk ? ' error' : '') + '"' + badField(t && !fOk, 'qf-found') + ' data-field="found">';
           h += '<option value="">Pick one</option>';
           FOUND_OPTIONS.forEach(function(o) {
             h += '<option value="' + o + '"' + (f.found === o ? ' selected' : '') + '>' + o + '</option>';
           });
           h += '</select>';
-          if (t && !fOk) h += '<p class="quiz-form-error">Let us know how you found us!</p>';
+          if (t && !fOk) h += '<p class="quiz-form-error" id="qf-found-error">Let us know how you found us!</p>';
           if (FOUND_REFERRAL[f.found]) {
             h += '<div style="margin-top:8px"><label class="quiz-form-label" for="qf-referral">Who sent you our way? <span style="color:var(--text-secondary);font-weight:300;font-size:0.6875rem">(optional, so we can thank them)</span></label>';
             h += '<input type="text" id="qf-referral" class="quiz-form-input" data-field="referralName" placeholder="' + FOUND_REFERRAL[f.found] + '">';
@@ -3452,7 +3470,7 @@
             state.contactFormTried = true;
             var fi = state.contactForm;
             var okToSend = fi.name.trim().length >= 2 && fi.partner.trim().length >= 2 && isValidEmail(fi.email) && (!fi.phone || isValidPhone(fi.phone)) && (!!fi.noDate || !!(fi.weddingDate && fi.weddingDate.length > 0)) && FOUND_OPTIONS.indexOf(fi.found) !== -1;
-            if (!okToSend) { render(); return; }
+            if (!okToSend) { render(); goToFirstBadField(); return; }
             var dateEl = document.getElementById('quiz-date');
             if (fi.noDate) state.contactForm.weddingDate = '';
             else if (dateEl && dateEl.value) state.contactForm.weddingDate = dateEl.value;
