@@ -975,6 +975,9 @@
         notes: document.getElementById('notes').value.trim(),
         submitted_at: new Date().toISOString(),
       };
+      // The code from the invite link: without it the Worker only saves the
+      // form for review.
+      if (TOKEN) data.invite_code = TOKEN;
 
       try {
         const res = await window.fiPostWithTurnstile('https://api.flyiniris.com/webhook/contractor-onboarding', data);
