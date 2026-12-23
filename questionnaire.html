@@ -3321,9 +3321,12 @@
       event_data: eventData || {}
     });
     var url = API_BASE + '/api/questionnaire/analytics';
+    // Sent as text/plain on purpose. sendBeacon always attaches credentials, so
+    // a JSON body needs a permission check our API does not pass, and the
+    // browser dropped every ping. The Worker parses the body as JSON either way.
     try {
       if (navigator.sendBeacon) {
-        var blob = new Blob([body], { type: 'application/json' });
+        var blob = new Blob([body], { type: 'text/plain' });
         navigator.sendBeacon(url, blob);
         return;
       }
@@ -3332,7 +3335,7 @@
     try {
       fetch(url, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'text/plain' },
         body: body,
         keepalive: true
       }).catch(function () {});
