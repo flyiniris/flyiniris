@@ -3205,7 +3205,7 @@
           if (/[?&]src=calculator/.test(window.location.search)) {
             h += '<p style="font-family:\'Outfit\',sans-serif;font-size:0.8125rem;color:var(--accent);text-align:center;margin:-6px 0 14px">The package builder unlocks right after this step. About a minute, then you build.</p>';
           }
-          if (state.submitError) h += '<p class="quiz-form-submit-error" role="alert">That didn’t go through. Your answers are saved, just tap the button again. Still stuck? Text us at (262) 384-5079.</p>';
+          if (state.submitError) h += '<p class="quiz-form-submit-error" role="alert">That didn’t go through. Your answers are saved, just tap the button again. Still stuck? Text us at (262) 384-5079.' + (state.humanCheckMissed ? '<br>Please check the box that says Verify you are human, then try again.' : '') + '</p>';
           h += '<div class="quiz-form">';
           // First names row
           h += '<div class="quiz-form-row">';
@@ -3504,6 +3504,7 @@
             else if (dateEl && dateEl.value) state.contactForm.weddingDate = dateEl.value;
             state.contactInfo = { name: fi.name, partner: fi.partner, email: fi.email, phone: fi.phone, smsNonMarketing: fi.smsNonMarketing, smsMarketing: false, venue: fi.venue, note: '', weddingDate: fi.weddingDate };
             state.submitError = false;
+            state.humanCheckMissed = false;
             // Shared event_id: pixel Lead fires only after a confirmed 2xx,
             // with the same id the Worker reuses for the CAPI Lead.
             var inqEventId = generateEventId();
@@ -3586,6 +3587,7 @@
               console.log('Inquiry submission error:', err);
               setTimeout(function() {
                 state.submitError = true;
+                state.humanCheckMissed = window.fiHumanCheckMissed === true;
                 state.mode = "inquiry";
                 render();
                 scrollToQuiz();
@@ -3656,9 +3658,17 @@
         body: JSON.stringify(Object.assign({}, bodyObj, { 'cf-turnstile-response': tok }))
       });
     }
+    window.fiHumanCheckMissed = false;
     return window.fiEnsureToken().then(post).then(function (r) {
       if (r.status !== 403) return r;
       return window.fiEnsureToken().then(post);
+    }).then(function (r) {
+      if (r.status !== 403) return r;
+      /* The Worker says why it refused. Only "turnstile" means the human check
+         was missed, and only then does the page ask for the box. */
+      return r.clone().json().then(function (b) {
+        window.fiHumanCheckMissed = [].concat((b && b.reason) || []).indexOf('turnstile') !== -1;
+      }).catch(function () {}).then(function () { return r; });
     });
   };</script>
 </body>

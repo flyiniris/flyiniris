@@ -1087,7 +1087,7 @@
         <button class="btn-submit" id="submit-btn" onclick="submitEmail()">
           Send Me Films &rarr;
         </button>
-        <p class="form-submit-error hidden" id="email-error" role="alert" aria-live="assertive">That didn&rsquo;t go through. Your answers are saved, just tap the button again. Still stuck? Text us at <a href="sms:+12623845079">(262) 384-5079</a>.</p>
+        <p class="form-submit-error hidden" id="email-error" role="alert" aria-live="assertive">That didn&rsquo;t go through. Your answers are saved, just tap the button again. Still stuck? Text us at <a href="sms:+12623845079">(262) 384-5079</a>.<span id="email-error-human" class="hidden"><br>Please check the box that says Verify you are human, then try again.</span></p>
         <p class="form-fine-print">No spam, ever. Unsubscribe anytime.</p>
       </div>
 
@@ -1489,6 +1489,7 @@ async function submitEmail() {
   // while no contact existed and nobody was alerted. Failures are now visible.
   if (!submitOk) {
     console.warn('Quiz inquiry submit failed:', failReason);
+    document.getElementById('email-error-human').classList.toggle('hidden', !window.fiHumanCheckMissed);
     errEl.classList.remove('hidden');
     btn.innerHTML = 'Try Again &rarr;';
     btn.disabled = false;
@@ -1677,9 +1678,17 @@ function showToast(msg) {
         body: JSON.stringify(Object.assign({}, bodyObj, { 'cf-turnstile-response': tok }))
       });
     }
+    window.fiHumanCheckMissed = false;
     return window.fiEnsureToken().then(post).then(function (r) {
       if (r.status !== 403) return r;
       return window.fiEnsureToken().then(post);
+    }).then(function (r) {
+      if (r.status !== 403) return r;
+      /* The Worker says why it refused. Only "turnstile" means the human check
+         was missed, and only then does the page ask for the box. */
+      return r.clone().json().then(function (b) {
+        window.fiHumanCheckMissed = [].concat((b && b.reason) || []).indexOf('turnstile') !== -1;
+      }).catch(function () {}).then(function () { return r; });
     });
   };</script>
   <!-- Same corner as /start: unseen unless Cloudflare asks for a click, and then on screen.

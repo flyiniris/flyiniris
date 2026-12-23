@@ -3155,7 +3155,7 @@
         btn.disabled = false;
         btn.textContent = IS_QUICKSTART ? 'Send these over' : 'Submit questionnaire';
       }
-      alert('Something went wrong sending your answers. Please try again, or email us at sean@flyiniris.com.');
+      alert('Something went wrong sending your answers. Please try again, or email us at sean@flyiniris.com.' + (window.fiHumanCheckMissed ? '\n\nPlease check the box that says Verify you are human, then try again.' : ''));
     });
   }
 
@@ -3675,9 +3675,17 @@
         body: JSON.stringify(Object.assign({}, bodyObj, { 'cf-turnstile-response': tok }))
       });
     }
+    window.fiHumanCheckMissed = false;
     return window.fiEnsureToken().then(post).then(function (r) {
       if (r.status !== 403) return r;
       return window.fiEnsureToken().then(post);
+    }).then(function (r) {
+      if (r.status !== 403) return r;
+      /* The Worker says why it refused. Only "turnstile" means the human check
+         was missed, and only then does the page ask for the box. */
+      return r.clone().json().then(function (b) {
+        window.fiHumanCheckMissed = [].concat((b && b.reason) || []).indexOf('turnstile') !== -1;
+      }).catch(function () {}).then(function () { return r; });
     });
   };</script>
   <!-- Same corner as /start: unseen unless Cloudflare asks for a click, and then on screen.
