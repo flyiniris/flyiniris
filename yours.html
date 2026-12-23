@@ -684,7 +684,16 @@
       <h2 class="cta-heading">Ready to talk about your day?</h2>
       <a href="https://book.flyiniris.com/widget/booking/Kd7zWqsXzAswGHR1HuDR" class="cta-button">BOOK A DISCOVERY CALL</a>
       <p class="cta-sub">30 minutes. No pitch. Just a real conversation.</p>
-      <a href="https://www.flyiniris.com/calculator/" class="cta-link">Or explore your custom package first &rarr;</a>
+      <a href="https://www.flyiniris.com/#quiz" class="cta-link" id="package-link">Or explore your custom package first &rarr;</a>
+      <script>
+      // A couple who already inquired on this device goes to their own pricing page.
+      (function () {
+        try {
+          var u = localStorage.getItem('fi_yours_url') || '', t = localStorage.getItem('fi_session_token') || '';
+          if (t && localStorage.getItem('fi_yours_url_for') === t && /^https:\/\/prep\.flyiniris\.com\/yours\/[A-Za-z0-9_-]+$/.test(u)) document.getElementById('package-link').href = u;
+        } catch (e) { /* storage blocked: the public address stands */ }
+      })();
+      </script>
     </section>
 
     <!-- Sign-off -->

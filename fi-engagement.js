@@ -14,7 +14,7 @@
  *                   pricing. What counts (isCta below): any element with a
  *                   data-fi-cta attribute; links to #quiz, #inquiry,
  *                   #investment or #contact (same page or the home page);
- *                   links to /quiz/, /start or /calculator/; elements with
+ *                   links to /quiz/ or /start; elements with
  *                   data-action="start" or "get-pricing"; and links or buttons
  *                   whose text reads Check Availability, Check my/your date,
  *                   Let's Talk, Get Pricing or Investment. Form submit buttons
@@ -45,7 +45,7 @@
     var IDLE_MS = 30000;
     var MAX_ACTIVE_S = 3600;
     var CTA_HASHES = { '#quiz': 1, '#inquiry': 1, '#investment': 1, '#contact': 1 };
-    var CTA_PATH_RE = /^\/(quiz|start|calculator)(\/|\.html)?$/i;
+    var CTA_PATH_RE = /^\/(quiz|start)(\/|\.html)?$/i;
     var CTA_TEXT_RE = /check (my |your )?(date|availability)|let.?s talk|get (my |your )?pricing|^\s*investment\s*$/i;
     var FORM_SCOPE = 'form, #quiz, #quizApp, .quiz-form, [data-fi-form]';
 

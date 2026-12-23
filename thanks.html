@@ -303,7 +303,7 @@
       line-height: 1.6;
     }
     /* Secondary path, above the calendar: a direct link to the couple's
-       pricing (their /yours page, else the token-gated calculator). It used
+       own pricing page (/yours). It used
        to be an in-page jump to a box below the 1000px calendar. */
     .pricing-first-line {
       font-size: 0.875rem;
@@ -443,10 +443,9 @@
   <section class="router">
     <h2>Talk it through on a quick call.</h2>
     <p class="router-sub">30 minutes with Sierra &amp; Sean. No pitch, no pressure. We'll walk through your day, your pricing, and make sure we're the right fit.</p>
-    <!-- SECONDARY: pricing, above the calendar. Shown once the session
-         resolves; links straight to the couple's /yours page, else the
-         token-gated calculator. -->
-    <p class="pricing-first-line" id="pricing-first-line" style="display:none">Want to see your pricing first? <a id="pricing-link" href="/calculator/">Build My Package &#10022;</a></p>
+    <!-- SECONDARY: pricing, above the calendar. Shown only when this session
+         has the couple's own /yours page; otherwise the link is in their email. -->
+    <p class="pricing-first-line" id="pricing-first-line" style="display:none">Want to see your pricing first? <a id="pricing-link" href="/#quiz">See My Pricing &#10022;</a></p>
 
     <!-- Proof, right above the calendar -->
     <aside class="proof" aria-label="What our couples say">
@@ -656,20 +655,18 @@
           email: s.email || '',
           phone: (s.phone || '').replace(/\D/g, '')
         });
-        // Unlock the pricing path: the couple's personal /yours page when
-        // /start or the homepage stored one for THIS session, else the
-        // token-gated calculator (from=thanks tells the Worker which button
-        // sent them; the calculator strips the token before tags run). It is
-        // a secondary link ABOVE the calendar and goes straight there; it
-        // used to be an in-page jump to a box below the calendar.
+        // The couple's personal /yours page, when /start or the homepage
+        // stored one for THIS session. Without one the line stays hidden: the
+        // page is on its way to their inbox. It is a secondary link ABOVE the
+        // calendar and goes straight there.
         var line = document.getElementById('pricing-first-line');
         var link = document.getElementById('pricing-link');
         var yoursUrl = storedFor('fi_yours_url_for') === sessionToken ? storedFor('fi_yours_url') : '';
         if (!/^https:\/\/([a-z0-9-]+\.)*flyiniris\.com\//i.test(yoursUrl)) yoursUrl = '';
-        link.href = yoursUrl || ('/calculator/?session=' + encodeURIComponent(sessionToken) + '&from=thanks');
-        if (yoursUrl) link.innerHTML = 'See My Pricing &#10022;';
+        if (!yoursUrl) return;
+        link.href = yoursUrl;
         link.addEventListener('click', function() {
-          if (typeof gtag === 'function') gtag('event', 'pricing_link_clicked', { link_location: 'thanks_above_calendar', link_type: yoursUrl ? 'yours' : 'calculator' });
+          if (typeof gtag === 'function') gtag('event', 'pricing_link_clicked', { link_location: 'thanks_above_calendar', link_type: 'yours' });
         });
         line.style.display = 'block';
       }

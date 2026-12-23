@@ -2576,7 +2576,7 @@
     <p class="footer-copy">&copy; 2026 Flyin' Iris Media Productions LLC</p>
     <p class="footer-contact">758 Hillside Ct, Cedarburg, WI 53012 &middot; <a href="mailto:sierra@flyiniris.com">sierra@flyiniris.com</a> &middot; <a href="tel:+12623845079">(262) 384-5079</a></p>
     <p class="footer-services">Cinematic Wedding Films &middot; Wedding Highlight Films &middot; Elopement Videography &middot; Drone Wedding Coverage &middot; Destination Wedding Videographer</p>
-    <p class="footer-explore"><a href="/films">Wedding Films</a> &middot; <a href="/venues/">Wisconsin Venue Films</a> &middot; <a href="/quiz/">Film Style Quiz</a> &middot; <a href="/calculator/">Build Your Package</a></p>
+    <p class="footer-explore"><a href="/films">Wedding Films</a> &middot; <a href="/venues/">Wisconsin Venue Films</a> &middot; <a href="/quiz/">Film Style Quiz</a> &middot; <a href="#quiz">Get Your Pricing</a></p>
     <p class="footer-legal"><a href="/privacy">Privacy Policy</a> | <a href="/terms">Terms &amp; Conditions</a></p>
   </footer>
 
@@ -3202,9 +3202,6 @@
           h += '<h2 class="quiz-question" tabindex="-1" style="outline:none;text-align:center">Start with your date.</h2>';
           h += '<p class="quiz-subtext" style="text-align:center">Tell us a little about your day. You’ll get our pricing and your date’s real-time availability the moment you hit the button.</p>';
           h += '<p style="font-family:\'Outfit\',sans-serif;font-weight:400;font-size:0.8125rem;color:var(--text-secondary);text-align:center;margin:6px 0 18px;letter-spacing:0.02em">Collections start at $2,800.</p>';
-          if (/[?&]src=calculator/.test(window.location.search)) {
-            h += '<p style="font-family:\'Outfit\',sans-serif;font-size:0.8125rem;color:var(--accent);text-align:center;margin:-6px 0 14px">The package builder unlocks right after this step. About a minute, then you build.</p>';
-          }
           if (state.submitError) h += '<p class="quiz-form-submit-error" role="alert">That didn’t go through. Your answers are saved, just tap the button again. Still stuck? Text us at (262) 384-5079.' + (state.humanCheckMissed ? '<br>Please check the box that says Verify you are human, then try again.' : '') + '</p>';
           h += '<div class="quiz-form">';
           // First names row
@@ -3325,9 +3322,9 @@
           h += '<iframe src="' + buildCalendarUrl('Kd7zWqsXzAswGHR1HuDR') + '" title="Book your discovery call" style="width:100%;min-height:1000px;border:none;overflow:hidden;" scrolling="yes" id="ghl-discovery-cal"></iframe>';
           h += '</div>';
 
-          // Gated calculator pointer (fallback confirmation only renders when
-          // the inquiry response carried no session token, so no token link
-          // is available here; the welcome email carries their pricing link)
+          // This fallback confirmation only renders when the inquiry response
+          // carried no session token, so no pricing link is available here;
+          // the welcome email carries it.
           h += '<p style="font-family:\'Outfit\',sans-serif;font-weight:300;font-size:0.8125rem;color:var(--text-secondary);margin-top:16px">Your pricing and package builder link is in your welcome email.</p>';
           h += '</div>';
 
@@ -3558,7 +3555,7 @@
                 try { localStorage.setItem('fi_session_token', sessionToken); } catch (e) { /* ignore */ }
               }
               // Personal /yours page link (optional field; missing means
-              // /thanks falls back to the calculator) and the waitlist
+              // /thanks shows no pricing link) and the waitlist
               // marker /thanks reads, both pinned to this session token.
               var yoursUrl = (result && typeof result.yours_url === 'string' && /^https:\/\/([a-z0-9-]+\.)*flyiniris\.com\//i.test(result.yours_url)) ? result.yours_url : '';
               try {
